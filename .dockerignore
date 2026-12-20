@@ -1,0 +1,7 @@
+.git
+dizayn
+deploy
+**/__pycache__
+**/*.db
+eslatma_bot/test_*.py
+eslatma_bot/e2e_server_pg.py

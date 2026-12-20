@@ -201,6 +201,10 @@ def dues_near(r, today):
         return [date.fromisoformat(r["date"])]
     if f == "daily":
         return [today, today + timedelta(days=1)]
+    if f == "every":  # ҳар N кунда: бошланиш санасидан N кун оралиқда (N = day, бошланиш = date)
+        n, first = max(1, int(r["day"])), date.fromisoformat(r["date"])
+        d0 = first if today <= first else first + timedelta(days=-(-(today - first).days // n) * n)
+        return [d0, d0 + timedelta(days=n)]
     if f == "weekly":
         return [today + timedelta(d) for d in range(8) if (today + timedelta(d)).weekday() == r["day"]]
     out, y, m = [], today.year, today.month

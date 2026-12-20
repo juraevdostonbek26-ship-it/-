@@ -8,7 +8,7 @@ from urllib.parse import parse_qsl
 import logic as L
 
 MAX_AGE = 86400  # Telegram имзосининг умри (сония)
-FREQS = ("once", "monthly", "weekly", "daily")
+FREQS = ("once", "monthly", "weekly", "daily", "every")
 LEADS = (0, 1, 3, 7)
 SNOOZE_MINUTES = (15, 30, 60, 180)
 DIGEST_HOURS = (None, 7, 8, 9)
@@ -136,6 +136,17 @@ def parse_reminder(p, today):
         d["day"] = _int(p.get("day"))
         if not 0 <= d["day"] <= 6:
             raise ApiError("weekday")
+    elif freq == "every":  # ҳар N кунда: N = day (1–365), бошланиш = date (бугун ёки кейин)
+        d["day"] = _int(p.get("day"))
+        if not 1 <= d["day"] <= 365:
+            raise ApiError("every")
+        try:
+            start = date.fromisoformat(str(p.get("date")))
+        except ValueError:
+            raise ApiError("date")
+        if start < today:
+            raise ApiError("date_past")
+        d["date"] = start.isoformat()
     elif freq == "once":
         try:
             dt = date.fromisoformat(str(p.get("date")))

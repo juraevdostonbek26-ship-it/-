@@ -1,6 +1,7 @@
 """Mini App саҳифасини ҲАҚИҚИЙ браузерда босиб текширади (Telegram имзоси билан, сервер ва база ҳақиқий).
 Ҳар босилган нарса базада текширилади. Ишга тушириш: python3 test_webapp_browser.py"""
 import glob, json, os, sys, tempfile, threading, time
+from datetime import date
 os.environ["NO_PROXY"] = os.environ["no_proxy"] = "127.0.0.1,localhost"
 import bot, logic as L, server, webapi
 from fake_telegram import FakeTelegram
@@ -66,8 +67,22 @@ def main():
         check("Бир марталик базада", rems()[2]["freq"] == "once")
         tab("new"); pg.fill("#f-title", "Kunlik"); pg.click('[data-act="freq"][data-v="daily"]'); pg.click('[data-act="save"]'); pg.wait_for_selector("#toast:not([hidden])")
         check("Ҳар кунги базада", rems()[3]["freq"] == "daily")
+        # ---- «Ҳар N кунда» (через день)
+        tab("new"); pg.fill("#f-title", "Kun ora test"); pg.click('[data-act="freq"][data-v="every"]')
+        check("«Ҳар N кунда»: сон майдони ва бошланиш санаси чиқди", pg.locator("#f-every").count() == 1 and pg.input_value("#f-every") == "2" and pg.locator("#f-date").count() == 1)
+        pg.click('[data-act="evn"][data-v="3"]'); check("Тайёр тугма (3) сонни қўяди", pg.input_value("#f-every") == "3")
+        pg.fill("#f-every", "0"); pg.click('[data-act="save"]'); check("0 кун — хато", pg.inner_text("#err") != "")
+        pg.fill("#f-every", "400"); pg.click('[data-act="save"]'); check("400 кун — хато", pg.inner_text("#err") != "")
+        pg.fill("#f-every", "2"); pg.click('[data-act="save"]'); pg.wait_for_selector("#toast:not([hidden])")
+        ev = [x for x in rems() if x["freq"] == "every"]
+        check("«Ҳар 2 кунда» базада (бошланиш — бугун)", len(ev) == 1 and ev[0]["day"] == 2 and ev[0]["date"] == str(date.today()))
+        tab("list"); check("Рўйхатда «har 2 kunda»", "har 2 kunda" in view())
+        pg.locator('.card [data-act="open"]', has_text="Kun ora test").click()
+        check("Очилганда сон 2 ва тур танланган", pg.input_value("#f-every") == "2" and pg.locator('[data-act="freq"][data-v="every"].on').count() == 1)
+        pg.fill("#f-every", "5"); pg.click('[data-act="save"]'); pg.wait_for_timeout(300)
+        check("Таҳрир: 5 кунга ўзгарди", [x for x in rems() if x["freq"] == "every"][0]["day"] == 5)
         # ---- Ҳаммаси ва таҳрир
-        tab("list"); check("Рўйхатда 4 та", pg.locator(".card").count() == 4)
+        tab("list"); check("Рўйхатда 5 та (4 + «ҳар N кунда»)", pg.locator(".card").count() == 5)
         pg.locator('.card [data-act="open"]').first.click()
         check("Эслатма очилди, ном ва кун тўлдирилган", pg.input_value("#f-title") == "Ijara" and pg.locator('.day.on[data-v="31"]').count() == 1)
         pg.fill("#f-title", "Ijara YANGI"); pg.locator('.day[data-v="5"]').click(); pg.click('[data-act="lead"][data-v="0"]'); pg.fill("#f-amt", "7000000")

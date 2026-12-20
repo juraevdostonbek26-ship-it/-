@@ -220,3 +220,23 @@ def test_state_contains_video_link_for_user_language_only():
         assert W.handle(db, 1, "state", {}, NOW)["video"] == ""
     finally:
         W.VIDEO.update(old)
+
+
+def test_every_n_days_create_validate_and_state():
+    db = fresh()
+    today = "2026-11-02"
+    base = {"title": "Kun ora", "freq": "every", "times": ["09:00"]}
+    st = W.handle(db, 1, "reminder", {**base, "day": 2, "date": today}, NOW)
+    r = st["reminders"][0]
+    assert (r["freq"], r["day"], r["date"]) == ("every", 2, today)
+    for bad, code in (({"day": 0, "date": today}, "every"), ({"day": 366, "date": today}, "every"), ({"day": "x", "date": today}, "bad_value"),
+                      ({"day": 2, "date": "2020-01-01"}, "date_past"), ({"day": 2, "date": "xx"}, "date"), ({"day": 2}, "date"), ({"date": today}, "bad_value")):
+        raises(code, W.handle, db, 1, "reminder", {**base, **bad}, NOW)
+    # таҳрир: N ни ўзгартириш
+    st = W.handle(db, 1, "reminder", {**base, "id": r["id"], "day": 5, "date": today}, NOW)
+    assert st["reminders"][0]["day"] == 5
+    # ботнинг ўз функциялари ҳам кўради
+    assert L.own_reminder(db, 1, r["id"])["freq"] == "every"
+    # келгуси муддатлар «Yaqinda» рўйхатида
+    st = W.handle(db, 1, "reminder", {**base, "title": "Ertaga boshlanadi", "day": 3, "date": "2026-11-03"}, NOW)
+    assert any(s["title"] == "Ertaga boshlanadi" and s["days"] == 1 for s in st["soon"])

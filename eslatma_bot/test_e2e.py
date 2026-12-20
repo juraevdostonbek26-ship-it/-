@@ -540,3 +540,48 @@ def test_idle_bot_does_not_touch_database_between_wake_times():
     w.at(w.t + 10); assert calls
     w.app.db = w.db
     assert L.next_wake(w.db, w.t) <= w.t + 1800   # камида ҳар 30 дақиқада
+
+
+def test_every_n_days_from_bot_wizard_reminds_then_waits_n_days():
+    """«Ҳар N кунда» (через день): бугун эслатади, «Бажарилди»дан кейин кейингиси N кундан кейин."""
+    w = World(); onboard(w)
+    w.menu(1, UZ["m_add"]); w.say(1, "Kun ora"); w.click(1, UZ["t_every"])
+    assert "Necha kunda" in w.last(1)
+    w.say(1, "0"); assert "1 dan 365" in w.last(1)          # нотўғри сон — тушунарли хато, қадам қолади
+    w.say(1, "abc"); assert "1 dan 365" in w.last(1)
+    w.say(1, "2")                                              # ҳар 2 кунда
+    w.click(1, "12:00"); w.click(1, UZ["time_done"] + " (1)"); w.click(1, UZ["skip"])
+    assert "har 2 kunda" in w.last(1)
+    count = lambda: sum(1 for m in w.fake.chats[1]["msgs"].values() if m["from"] == "bot" and "🚨" in m["text"] and "Kun ora" in m["text"])
+    w.at(ts(2026, 11, 2, 12, 1)); assert count() == 1       # бугун
+    w.click(1, UZ["b_done"])
+    w.at(ts(2026, 11, 3, 12, 1)); assert count() == 1       # эртага йўқ (кун ора)
+    w.at(ts(2026, 11, 4, 12, 1)); assert count() == 2       # 2 кундан кейин
+    w.click(1, UZ["b_done"])
+    w.at(ts(2026, 11, 5, 12, 1)); assert count() == 2
+    w.at(ts(2026, 11, 6, 12, 1)); assert count() == 3
+    assert not w.app.errors
+    w.close()
+
+
+def test_every_wizard_back_button_returns_to_number_question_in_one_press():
+    w = World(); onboard(w)
+    w.menu(1, UZ["m_add"]); w.say(1, "Test"); w.click(1, UZ["t_every"]); w.say(1, "3")
+    assert "12:00" in [x[1] for x in w.fake.buttons(1)]          # соат қадами
+    w.click(1, UZ["back_step"])                                    # бир босиш — рақам саволи
+    assert "Necha kunda" in w.last(1)
+    w.click(1, UZ["back_step"])                                    # яна бир босиш — тур саволи
+    assert UZ["t_every"] in [x[1] for x in w.fake.buttons(1)]
+    w.close()
+
+
+def test_every_wizard_quick_button_kun_ora_sets_2_days():
+    w = World(); onboard(w)
+    w.menu(1, UZ["m_add"]); w.say(1, "Tez"); w.click(1, UZ["t_every"])
+    assert UZ["ev2"] in [x[1] for x in w.fake.buttons(1)]
+    w.click(1, UZ["ev2"])                                      # «Кун ора» — битта босишда N=2
+    w.click(1, "12:00"); w.click(1, UZ["time_done"] + " (1)"); w.click(1, UZ["skip"])
+    assert "har 2 kunda" in w.last(1)
+    r = w.db.execute("select freq, day, date from reminders").fetchone()
+    assert (r["freq"], r["day"]) == ("every", 2) and r["date"] == "2026-11-02"
+    w.close()

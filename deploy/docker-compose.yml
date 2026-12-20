@@ -1,0 +1,54 @@
+# DOJU Эслатма Котиби: бот + база (Postgres) + ўзи HTTPS олувчи Caddy. Ишга тушириш: docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: doju
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env да керак}
+      POSTGRES_DB: doju
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U doju -d doju"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: ..
+      dockerfile: eslatma_bot/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?TELEGRAM_BOT_TOKEN .env да керак}
+      ADMIN_ID: ${ADMIN_ID:-}
+      DATABASE_URL: postgresql://doju:${POSTGRES_PASSWORD}@db:5432/doju
+      BASE_URL: https://${DOMAIN:?DOMAIN .env да керак}
+      VIDEO_URL_UZ: ${VIDEO_URL_UZ:-}
+      VIDEO_URL_RU: ${VIDEO_URL_RU:-}
+      BG_LINK: ${BG_LINK:-}
+      PORT: "8000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  dbdata:
+  caddy_data:
+  caddy_config:

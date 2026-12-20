@@ -111,7 +111,7 @@ var T={
 uz:{video:"🎬 Video qo'llanma",inbox:"Xabarlar",inboxHead:"Foydalanuvchilar xabarlari",fbNew:"Yangi",fbDoneF:"Hal qilingan",fbAllF:"Hammasi",fbMark:"✅ Hal qilindi",fbUndo:"↩ Qaytarish",fbNone:"Bu yerda xabar yo'q ✨",fbAnon:"Yozgan odam ko'rsatilmaydi. Faqat siz ko'rasiz.",sub:"Eslatma Kotibi",today:"Bugun",all:"Hammasi",new:"Yangi",settings:"Sozlamalar",over:"Muddati o'tgan",week:"Shu hafta",soon:"Yaqinda",
  done:"✅ Bajarildi",later:"⏰ Keyinroq",m15:"15 daqiqa",m60:"1 soat",m180:"3 soat",tom:"Ertaga",allhead:"Hammasi ({n})",emptyAll:"Hozircha eslatma yo'q.<br>«Yangi» tabidan birinchisini qo'shing.",
  emptyToday:"Bugun hammasi bajarilgan ✨",del:"🗑 O'chirish",yesDel:"Ha, o'chirilsin",cancel:"Bekor qilish",editTitle:"✏️ Tahrirlash",qTitle:"Nimani eslatay?",ph:"masalan: Ijara to'lovi",
- when:"Qachon?",once:"Bir marta",monthly:"Har oy",weekly:"Har hafta",daily:"Har kuni",dom:"Oyning kuni",end:"🔚 Oy oxiri",wdl:"Hafta kuni",date:"Sana",times:"Soatlar (bir nechtasini tanlash mumkin)",
+ when:"Qachon?",every:"Har N kunda",evDay2:"Kun ora (2)",evHint:"2 = kun ora (через день), 3 = har 3 kunda, 7 = haftada bir",evN:"Necha kunda bir marta?",evStart:"Boshlanish sanasi",eEvery:"1 dan 365 gacha raqam yozing.",once:"Bir marta",monthly:"Har oy",weekly:"Har hafta",daily:"Har kuni",dom:"Oyning kuni",end:"🔚 Oy oxiri",wdl:"Hafta kuni",date:"Sana",times:"Soatlar (bir nechtasini tanlash mumkin)",
  otherTime:"Boshqa vaqt",addTime:"+ qo'shish",amount:"Summa (ixtiyoriy)",lead:"Oldindan ogohlantirish",l0:"Yo'q",l1:"1 kun",l3:"3 kun",l7:"7 kun",save:"Saqlash",
  pause:"⏸ To'xtatish",resume:"▶️ Davom ettirish",skip:"⏭ Keyingisini o'tkazish",paused:"to'xtatilgan",
  tDone:"✅ Bajarildi",tLater:"⏰ Keyinroq eslatiladi",tDel:"O'chirildi",tSaved:"✅ Saqlandi",tFb:"✅ Rahmat! Xabar asoschiga yuborildi",tSkip:"⏭ O'tkazildi",tSet:"Saqlandi",
@@ -127,7 +127,7 @@ uz:{video:"🎬 Video qo'llanma",inbox:"Xabarlar",inboxHead:"Foydalanuvchilar xa
 ru:{video:"🎬 Видео-инструкция",inbox:"Сообщения",inboxHead:"Сообщения пользователей",fbNew:"Новые",fbDoneF:"Решённые",fbAllF:"Все",fbMark:"✅ Решено",fbUndo:"↩ Вернуть",fbNone:"Здесь сообщений нет ✨",fbAnon:"Автор не показывается. Видите только вы.",sub:"Секретарь-напоминатель",today:"Сегодня",all:"Все",new:"Новое",settings:"Настройки",over:"Просрочено",week:"На неделе",soon:"Скоро",
  done:"✅ Выполнено",later:"⏰ Позже",m15:"15 минут",m60:"1 час",m180:"3 часа",tom:"Завтра",allhead:"Все ({n})",emptyAll:"Напоминаний пока нет.<br>Добавьте первое во вкладке «Новое».",
  emptyToday:"На сегодня всё выполнено ✨",del:"🗑 Удалить",yesDel:"Да, удалить",cancel:"Отмена",editTitle:"✏️ Редактирование",qTitle:"О чём напомнить?",ph:"например: Аренда офиса",
- when:"Когда?",once:"Один раз",monthly:"Каждый месяц",weekly:"Каждую неделю",daily:"Каждый день",dom:"День месяца",end:"🔚 Конец месяца",wdl:"День недели",date:"Дата",times:"Время (можно несколько)",
+ when:"Когда?",every:"Каждые N дней",evDay2:"Через день (2)",evHint:"2 = через день, 3 = каждые 3 дня, 7 = раз в неделю",evN:"Через сколько дней?",evStart:"Дата начала",eEvery:"Напишите число от 1 до 365.",once:"Один раз",monthly:"Каждый месяц",weekly:"Каждую неделю",daily:"Каждый день",dom:"День месяца",end:"🔚 Конец месяца",wdl:"День недели",date:"Дата",times:"Время (можно несколько)",
  otherTime:"Другое время",addTime:"+ добавить",amount:"Сумма (необязательно)",lead:"Предупредить заранее",l0:"Нет",l1:"1 день",l3:"3 дня",l7:"7 дней",save:"Сохранить",
  pause:"⏸ Приостановить",resume:"▶️ Возобновить",skip:"⏭ Пропустить ближайшее",paused:"приостановлено",
  tDone:"✅ Выполнено",tLater:"⏰ Напомню позже",tDel:"Удалено",tSaved:"✅ Сохранено",tFb:"✅ Спасибо! Сообщение отправлено основателю",tSkip:"⏭ Пропущено",tSet:"Сохранено",
@@ -156,10 +156,11 @@ function freqText(r){
   if(r.freq==="monthly")return "🔁 "+(lang==="ru"?(r.day===31?"в последний день месяца":"каждое "+r.day+"-е число"):(r.day===31?"har oyning oxirgi kuni":"har oyning "+r.day+"-kuni"))+" · "+tm;
   if(r.freq==="weekly")return "📆 "+t("wdl2")[r.day]+" · "+tm;
   if(r.freq==="daily")return "☀️ "+t("daily").toLowerCase()+" · "+tm;
+  if(r.freq==="every")return "🔢 "+(lang==="ru"?"каждые "+r.day+" дн.":"har "+r.day+" kunda")+" · "+tm;
   return "📅 "+dm(r.date)+" · "+tm;
 }
 function errText(code){
-  return {auth:"eAuth",expired:"eAuth",start_bot:"eStart",title:"eTitle",day:"eDay",weekday:"eWd",date:"eDate",date_past:"eDate",times:"eTime",limit:"eLimit",slow_down:"eSlow",feedback_limit:"eFb",nothing_to_skip:"eSkip",not_found:"eNf",forbidden:"eGen"}[code]||"eGen";
+  return {auth:"eAuth",expired:"eAuth",start_bot:"eStart",title:"eTitle",day:"eDay",weekday:"eWd",date:"eDate",date_past:"eDate",times:"eTime",limit:"eLimit",slow_down:"eSlow",feedback_limit:"eFb",nothing_to_skip:"eSkip",not_found:"eNf",forbidden:"eGen",every:"eEvery"}[code]||"eGen";
 }
 
 /* ---- aloqa ---- */
@@ -208,10 +209,11 @@ function viewNew(){
   var d=draft||(draft=newDraft()), edit=d.id!=null, r=edit?find(d.id):null;
   function chips(items,on,act){return items.map(function(x){return '<button class="chip'+(on===x[0]?" on":"")+'" data-act="'+act+'" data-v="'+x[0]+'">'+x[1]+'</button>'}).join("")}
   var h=(edit?'<div class="sec" style="margin-top:0">'+t("editTitle")+'</div>':'')+'<label for="f-title" style="margin-top:'+(edit?6:0)+'px">'+t("qTitle")+'</label><input class="in" id="f-title" maxlength="80" placeholder="'+esc(t("ph"))+'" value="'+esc(d.title)+'">';
-  h+='<label>'+t("when")+'</label><div class="chips">'+chips([["once",t("once")],["monthly",t("monthly")],["weekly",t("weekly")],["daily",t("daily")]],d.freq,"freq")+'</div>';
+  h+='<label>'+t("when")+'</label><div class="chips">'+chips([["once",t("once")],["monthly",t("monthly")],["weekly",t("weekly")],["daily",t("daily")],["every",t("every")]],d.freq,"freq")+'</div>';
   if(d.freq==="monthly"){h+='<label>'+t("dom")+'</label><div class="days">';for(var i=1;i<=30;i++)h+='<button class="day'+(d.day===i?" on":"")+'" data-act="day" data-v="'+i+'">'+i+'</button>';
     h+='<button class="day wide'+(d.day===31?" on":"")+'" data-act="day" data-v="31">'+t("end")+'</button></div>'}
   if(d.freq==="weekly")h+='<label>'+t("wdl")+'</label><div class="chips">'+t("wd").map(function(w,i){return '<button class="chip'+(d.day===i?" on":"")+'" data-act="wd" data-v="'+i+'">'+w+'</button>'}).join("")+'</div>';
+  if(d.freq==="every")h+='<label for="f-every">'+t("evN")+'</label><div class="chips">'+[2,3,7].map(function(n){return '<button class="chip'+(d.day===n?" on":"")+'" data-act="evn" data-v="'+n+'">'+(n===2?t("evDay2"):n)+'</button>'}).join("")+'<input class="in" id="f-every" inputmode="numeric" maxlength="3" style="width:90px" value="'+(d.day||"")+'"></div><div class="m" style="margin-top:6px">'+t("evHint")+'</div><label for="f-date">'+t("evStart")+'</label><input class="in" type="date" id="f-date" min="'+S.today+'" value="'+esc(d.date||S.today)+'">';
   if(d.freq==="once")h+='<label for="f-date">'+t("date")+'</label><input class="in" type="date" id="f-date" min="'+S.today+'" value="'+esc(d.date)+'">';
   var base=["09:00","12:00","18:00"],all=base.concat(d.times.filter(function(x){return base.indexOf(x)<0}));
   h+='<label>'+t("times")+'</label><div class="chips">'+all.map(function(x){return '<button class="chip'+(d.times.indexOf(x)>=0?" on":"")+'" data-act="time" data-v="'+x+'">'+x+'</button>'}).join("")+'<input class="in" type="time" id="f-time" style="width:auto;padding:8px 10px" aria-label="'+esc(t("otherTime"))+'"><button class="chip" data-act="addtime">'+t("addTime")+'</button></div>';
@@ -267,7 +269,7 @@ function render(){
 }
 function go(x){if(x!=="new")draft=null;tab=x;snoozeOpen=null;delAsk=null;render();window.scrollTo(0,0)}
 function openEdit(r){prevTab=tab==="new"?prevTab:tab;draft={id:r.id,title:r.title,freq:r.freq,day:r.day,date:r.date||"",times:r.times.slice(),lead:r.lead,amount:r.amount||"",err:""};tab="new";delAsk=null;snoozeOpen=null;render();window.scrollTo(0,0)}
-function syncDraft(){if(!draft)return;var a=document.getElementById("f-title"),m=document.getElementById("f-amt"),d=document.getElementById("f-date");if(a)draft.title=a.value;if(m)draft.amount=m.value.replace(/\D/g,"");if(d)draft.date=d.value}
+function syncDraft(){if(!draft)return;var a=document.getElementById("f-title"),m=document.getElementById("f-amt"),d=document.getElementById("f-date");if(a)draft.title=a.value;if(m)draft.amount=m.value.replace(/\D/g,"");if(d)draft.date=d.value;var ev=document.getElementById("f-every");if(ev)draft.day=ev.value?+ev.value.replace(/\D/g,""):null}
 
 document.addEventListener("click",function(e){
   var tb=e.target.closest("#tabs button");if(tb){go(tb.dataset.tab);return}
@@ -282,7 +284,8 @@ document.addEventListener("click",function(e){
   else if(a==="delyes")act("delete",{id:+id},"tDel",function(){delAsk=null;draft=null;tab=prevTab;});
   else if(a==="pause")act("pause",{id:+id},"tSet");
   else if(a==="skip")act("skip",{id:+id},"tSkip");
-  else if(a==="freq"){syncDraft();draft.freq=v;draft.day=null;draft.err="";render()}
+  else if(a==="freq"){syncDraft();draft.freq=v;draft.day=v==="every"?2:null;if(v==="every"&&!(draft.date>=S.today))draft.date=S.today;draft.err="";render()}
+  else if(a==="evn"){syncDraft();draft.day=+v;render()}
   else if(a==="day"){syncDraft();draft.day=+v;render()}
   else if(a==="wd"){syncDraft();draft.day=+v;render()}
   else if(a==="lead"){syncDraft();draft.lead=+v;render()}
@@ -309,11 +312,13 @@ function saveDraft(){
   if(d.freq==="monthly"&&!d.day){d.err=t("eDay");return render()}
   if(d.freq==="weekly"&&d.day==null){d.err=t("eWd");return render()}
   if(d.freq==="once"&&!d.date){d.err=t("eDate");return render()}
+  if(d.freq==="every"&&!(d.day>=1&&d.day<=365)){d.err=t("eEvery");return render()}
+  if(d.freq==="every"&&!d.date){d.err=t("eDate");return render()}
   if(!d.times.length){d.err=t("eTime");return render()}
   var p={title:d.title,freq:d.freq,times:d.times,lead:d.lead,amount:d.amount};
   if(d.id!=null)p.id=d.id;
-  if(d.freq==="monthly"||d.freq==="weekly")p.day=d.day;
-  if(d.freq==="once")p.date=d.date;
+  if(d.freq==="monthly"||d.freq==="weekly"||d.freq==="every")p.day=d.day;
+  if(d.freq==="once"||d.freq==="every")p.date=d.date;
   var back=d.id!=null?prevTab:"home";
   act("reminder",p,"tSaved",function(){draft=null;tab=back;snoozeOpen=null;delAsk=null;window.scrollTo(0,0)});
 }

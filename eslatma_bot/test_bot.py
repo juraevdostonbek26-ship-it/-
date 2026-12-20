@@ -294,3 +294,18 @@ def test_default_repeat_is_every_minute_until_done_and_stops_in_quiet_hours():
     n = len(sent(tg)); clk.t += 600; app.tick(); assert len(sent(tg)) == n
     oid = db.execute("select id from occ").fetchone()[0]
     app.on_callback(cb(1, f"dn:{oid}", 1)); clk.t += 61; app.tick(); assert len(sent(tg)) == n  # «Бажарилди» — тўхтайди
+
+
+def test_dues_near_every_n_days():
+    from datetime import date
+    r = {"freq": "every", "day": 2, "date": "2026-11-02"}
+    assert L.dues_near(r, date(2026, 11, 1)) == [date(2026, 11, 2), date(2026, 11, 4)]   # бошланишдан олдин
+    assert L.dues_near(r, date(2026, 11, 2)) == [date(2026, 11, 2), date(2026, 11, 4)]
+    assert L.dues_near(r, date(2026, 11, 3)) == [date(2026, 11, 4), date(2026, 11, 6)]   # оралиқ кун — кейингиси
+    assert L.dues_near(r, date(2026, 11, 8)) == [date(2026, 11, 8), date(2026, 11, 10)]
+    r7 = {"freq": "every", "day": 7, "date": "2026-11-02"}
+    assert L.dues_near(r7, date(2026, 12, 1)) == [date(2026, 12, 7), date(2026, 12, 14)]
+    r1 = {"freq": "every", "day": 1, "date": "2026-11-02"}
+    assert L.dues_near(r1, date(2026, 11, 9))[0] == date(2026, 11, 9)
+    big = {"freq": "every", "day": 365, "date": "2026-11-02"}
+    assert L.dues_near(big, date(2027, 1, 1)) == [date(2027, 11, 2), date(2028, 11, 1)]  # 2028 — кабиса йили

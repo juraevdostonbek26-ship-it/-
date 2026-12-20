@@ -16,8 +16,8 @@ DB_PATH = os.environ.get("DB_PATH", os.path.join(os.path.dirname(os.path.abspath
 E = lambda s: html.escape(s, quote=False)  # апостроф ўзгармасин
 HOURS = [f"{h:02d}:00" for h in range(7, 23)]
 MENU = {tr(lg, k): c for lg in TXT for k, c in (("m_add", "add"), ("m_list", "list"), ("m_soon", "soon"), ("m_set", "set"), ("m_fb", "feedback"))}
-WIZ_KEYS = {"fr", "dy", "wd", "cal", "cd", "tm", "tmd", "tmc", "ld", "am", "cx", "bk"}
-TEXT_STEPS = {"title", "amount", "time_custom", "snooze_custom", "day", "date", "time", "lead", "feedback"}
+WIZ_KEYS = {"fr", "ev", "dy", "wd", "cal", "cd", "tm", "tmd", "tmc", "ld", "am", "cx", "bk"}
+TEXT_STEPS = {"title", "amount", "time_custom", "snooze_custom", "day", "date", "time", "lead", "feedback", "every"}
 
 
 def kb(rows):
@@ -102,6 +102,8 @@ def when_of(d, lg):
         return tr(lg, "w_week", wd=TXT[lg]["wd"][d["day"] % 7])
     if f == "once":
         return fmt_date(d["date"])
+    if f == "every":
+        return tr(lg, "w_every", n=d["day"])
     return tr(lg, "w_day")
 
 
@@ -174,6 +176,8 @@ def go_back(d):
     for k in ORDER:
         if k in d:
             del d[k]
+            if k == "day" and d.get("freq") == "every":
+                d.pop("date", None)  # «ҳар N кунда»: бошланиш санаси N билан бирга ўчади (бир босишда орқага)
             if k == "freq":
                 for x in ("day", "date", "times", "lead", "amount"):
                     d.pop(x, None)
@@ -207,10 +211,12 @@ def render(step, d, lg, today, warn=""):
     if step == "title":
         return (tr(lg, "q_title_edit", title=E(d.get("old_title", ""))) if d.get("edit") else tr(lg, "q_title")), kb([cancel_row(lg)])
     if step == "freq":
-        return tr(lg, "q_type", title=title), kb([[(tr(lg, k), f"fr:{v}")] for k, v in (("t_once", "once"), ("t_month", "monthly"), ("t_week", "weekly"), ("t_day", "daily"))] + [cancel_row(lg)])
+        return tr(lg, "q_type", title=title), kb([[(tr(lg, k), f"fr:{v}")] for k, v in (("t_once", "once"), ("t_month", "monthly"), ("t_week", "weekly"), ("t_day", "daily"), ("t_every", "every"))] + [cancel_row(lg)])
     if step == "day":
         rows = [[(str(n), f"dy:{n}") for n in range(s, s + 6)] for s in range(1, 31, 6)]
         return tr(lg, "q_dom", title=title), kb(rows + [[(tr(lg, "month_end"), "dy:31")], cancel_row(lg)])
+    if step == "every":
+        return tr(lg, "q_every", title=title) + warn, kb([[(tr(lg, "ev2"), "ev:2"), ("3", "ev:3"), ("7", "ev:7")], cancel_row(lg)])
     if step == "wd":
         return tr(lg, "q_wd", title=title), kb([[(w, f"wd:{i}") for i, w in enumerate(TXT[lg]["wd_s"])], cancel_row(lg)])
     if step == "date":
@@ -245,6 +251,8 @@ def next_step(d):
         return "day"
     if f == "weekly" and "day" not in d:
         return "wd"
+    if f == "every" and "day" not in d:
+        return "every"
     if f == "once" and "date" not in d:
         return "date"
     if "times" not in d:
@@ -406,6 +414,13 @@ class App:
         self.panel(uid, chat, mid, tr(lg, "fb_q"), kb_home(lg))
 
     def on_text(self, uid, chat, step, d, text, lg):
+        if step == "every":
+            v = L.parse_int(text, 1, 365)
+            if v is None:
+                return self.wiz(uid, chat, d, "every", "\n⚠️ " + tr(lg, "bad_every"))
+            d["day"] = v
+            d["date"] = self.today(L.get_user(self.db, uid)).isoformat()
+            return self.wiz(uid, chat, d)
         if step == "feedback":
             L.clear_conv(self.db, uid)
             fid = L.add_feedback(self.db, uid, text, self.now())
@@ -584,8 +599,11 @@ class App:
                 L.clear_conv(self.db, uid)
                 return self.show_home(uid, chat, lg, mid)
             return self.wiz(uid, chat, d)
-        if key == "fr" and step == "freq" and arg in ("once", "monthly", "weekly", "daily"):
+        if key == "fr" and step == "freq" and arg in ("once", "monthly", "weekly", "daily", "every"):
             d["freq"] = arg
+        elif key == "ev" and step == "every" and (v := L.parse_int(arg, 1, 365)) is not None:  # тайёр тугма: «кун ора» ва ҳ.к.
+            d["day"] = v
+            d["date"] = self.today(u).isoformat()
         elif key in ("dy", "wd") and step in ("day", "wd") and (v := L.parse_int(arg, 0 if key == "wd" else 1, 6 if key == "wd" else 31)) is not None:
             d["day"] = v
         elif key == "cal" and step == "date":
